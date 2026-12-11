@@ -17,7 +17,7 @@ export function getSocket(): Socket {
 export function subscribeToJob(
   jobId: string,
   onStatus: (data: { jobId: string; status: string; step?: string }) => void,
-  onComplete: (data: { jobId: string; status: string; result: any }) => void,
+  onComplete: (data: { jobId: string; status: string; result: unknown }) => void,
   onError: (data: { jobId: string; status: string; error: string }) => void
 ): () => void {
   const s = getSocket();
@@ -27,7 +27,7 @@ export function subscribeToJob(
   const handleStatus = (data: { jobId: string; status: string; step?: string }) => {
     if (data.jobId === jobId) onStatus(data);
   };
-  const handleComplete = (data: { jobId: string; status: string; result: any }) => {
+  const handleComplete = (data: { jobId: string; status: string; result: unknown }) => {
     if (data.jobId === jobId) onComplete(data);
   };
   const handleError = (data: { jobId: string; status: string; error: string }) => {

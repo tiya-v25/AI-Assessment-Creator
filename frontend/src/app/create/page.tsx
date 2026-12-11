@@ -7,7 +7,7 @@ import { assessmentApi } from '@/lib/api';
 import { subscribeToJob } from '@/lib/socket';
 import TopBar from '@/components/TopBar';
 import {
-  CloudUpload, Calendar, Plus, X, Loader2, ChevronDown, Mic, ArrowLeft
+  CloudUpload, Plus, X, Loader2, ChevronDown, Mic, ArrowLeft
 } from 'lucide-react';
 
 type QuestionType = 'Multiple Choice Questions' | 'Short Questions' | 'Diagram/Graph-Based Questions' | 'Numerical Problems';
@@ -25,7 +25,7 @@ const ALL_TYPES: QuestionType[] = [
   'Numerical Problems',
 ];
 
-const TYPE_MAP: Record<QuestionType, string> = {
+const TYPE_MAP: Record<QuestionType, 'MCQ' | 'SHORT' | 'DIAGRAM' | 'NUMERICAL'> = {
   'Multiple Choice Questions': 'MCQ',
   'Short Questions': 'SHORT',
   'Diagram/Graph-Based Questions': 'DIAGRAM',
@@ -80,7 +80,7 @@ export default function CreatePage() {
 
   const addRow = () => setBlueprint((b) => [...b, { type: 'Short Questions', quantity: 1, marks: 1 }]);
   const removeRow = (i: number) => setBlueprint((b) => b.filter((_, idx) => idx !== i));
-  const updateRow = (i: number, field: keyof BlueprintRow, val: any) =>
+  const updateRow = (i: number, field: keyof BlueprintRow, val: string | number) =>
     setBlueprint((b) => b.map((r, idx) => idx === i ? { ...r, [field]: val } : r));
 
   const handleFile = (file: File) => {
@@ -96,7 +96,9 @@ export default function CreatePage() {
   };
 
   const handleVoiceInput = () => {
-    const SpeechRecognition = window.SpeechRecognition || (window as any).webkitSpeechRecognition;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    const SpeechRecognition = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       alert('Speech recognition is not supported in this browser. Please use Chrome or Edge.');
       return;
@@ -106,6 +108,7 @@ export default function CreatePage() {
     recognition.interimResults = false;
     recognition.lang = 'en-US';
     recognition.onstart = () => setIsListening(true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       setInstructions((prev) => prev + (prev ? ' ' : '') + transcript);
@@ -125,7 +128,7 @@ export default function CreatePage() {
       const { jobId, assessmentId } = await assessmentApi.create({
         material,
         blueprint: blueprint.map((r) => ({
-          type: TYPE_MAP[r.type] as any, quantity: r.quantity, marks: r.marks,
+          type: TYPE_MAP[r.type], quantity: r.quantity, marks: r.marks,
         })),
         instructions, dueDate, title: title || 'Untitled Assignment',
       });
@@ -146,9 +149,10 @@ export default function CreatePage() {
         } catch {}
       }, 3000);
       setTimeout(() => clearInterval(poll), 120000);
-    } catch (e: any) {
+    } catch (e) {
+      const err = e as { response?: { data?: { error?: string } }; message?: string };
       setSubmitting(false);
-      setError(e?.response?.data?.error || e.message || 'Error creating assignment');
+      setError(err.response?.data?.error || err.message || 'Error creating assignment');
     }
   };
 

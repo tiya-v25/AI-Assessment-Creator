@@ -8,25 +8,6 @@ import TopBar from '@/components/TopBar';
 import { MoreVertical, Search, Filter, Plus, Loader2 } from 'lucide-react';
 // import NoAssigment from "@/public/assets/no-assignments.png";
 
-function StatusDot({ status }: { status: Assessment['status'] }) {
-  const colors = {
-    completed: '#10B981',
-    processing: '#F59E0B',
-    pending: '#A1A1AA',
-    failed: '#EF4444',
-  };
-  return (
-    <span style={{
-      display: 'inline-block',
-      width: 10, height: 10,
-      borderRadius: '50%',
-      background: colors[status],
-      marginRight: 6,
-      boxShadow: `0 0 0 2px ${colors[status]}33`
-    }} />
-  );
-}
-
 function AssignmentCard({ a, onDelete }: { a: Assessment; onDelete: (id: string) => void }) {
   const [showMenu, setShowMenu] = useState(false);
   const created = new Date(a.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-');

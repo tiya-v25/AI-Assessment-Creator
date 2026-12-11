@@ -9,7 +9,6 @@ const DIFFICULTY_STYLE: Record<string, { label: string; bg: string; color: strin
 };
 
 export default function ExamPaper({ result, showAnswers }: { result: AssessmentResult; showAnswers: boolean }) {
-  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
     <div
@@ -99,7 +98,7 @@ export default function ExamPaper({ result, showAnswers }: { result: AssessmentR
                     </div>
 
                     {/* MCQ options */}
-                    {q.type === 'MCQ' && q.options?.length && (
+                    {q.type === 'MCQ' && !!q.options?.length && (
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 20px', marginTop: 8 }}>
                         {q.options.map((opt, oi) => (
                           <p key={oi} style={{ fontSize: 13, margin: 0 }}>{opt}</p>

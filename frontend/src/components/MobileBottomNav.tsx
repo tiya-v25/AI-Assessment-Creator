@@ -13,7 +13,7 @@ const tabs = [
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
-  const isActive = (href) => href === '/' ? pathname === '/' : pathname.startsWith(href);
+  const isActive = (href:string) => href === '/' ? pathname === '/' : pathname.startsWith(href);
 
   return (
     <div className="mobile-bottom-nav-wrapper md:hidden no-print">

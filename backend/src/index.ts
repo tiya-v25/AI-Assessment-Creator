@@ -1,26 +1,26 @@
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 import assessmentRoutes from './routes/assessments';
 import { initWorker } from './workers/assessmentWorker';
 import { setSocketIO } from './socket';
 
-dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
-const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:4000')
+  .split(',').map((o) => o.trim().replace(/\/+$/, ''));
 
 const io = new Server(server, {
-  cors: { origin: frontendUrl, methods: ['GET', 'POST'] },
+    cors: { origin: allowedOrigins, methods: ['GET', 'POST', 'DELETE'] },
 });
 
 setSocketIO(io);
 
-app.use(cors({ origin: frontendUrl }));
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -44,7 +44,7 @@ io.on('connection', (socket) => {
 });
 
 const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/ai_assessments';
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.HOST || '0.0.0.0';
 
 mongoose
   .connect(mongoUri)
@@ -53,7 +53,7 @@ mongoose
     initWorker();
     console.log('✅ BullMQ worker initialized');
 
-    const port = parseInt(process.env.PORT || '3001', 10);
+    const port = parseInt(process.env.PORT || '4001', 10);
     server.listen(port, host, () => {
       console.log(`🚀 Server running on http://localhost:${port}`);
     });

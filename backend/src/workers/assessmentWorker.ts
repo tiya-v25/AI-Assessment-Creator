@@ -5,7 +5,7 @@ import { generateAssessment } from '../services/openai';
 import { emitToJob } from '../socket';
 
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
-const connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
+const connection = new IORedis(redisUrl, { maxRetriesPerRequest: null, family: 0 });
 
 export const assessmentQueue = new Queue('assessment-generation', { connection });
 
