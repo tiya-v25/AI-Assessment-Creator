@@ -16,7 +16,7 @@ export async function generateAssessment(
 
   // Use llama-3.3-70b-versatile for Groq, gpt-4o-mini for OpenAI
   const model = process.env.GROQ_API_KEY
-    ? 'llama-3.3-70b-versatile'
+      ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
     : 'gpt-4o-mini';
 
   const blueprintText = blueprint
@@ -88,7 +88,7 @@ Generate the exam paper JSON now.`;
     ],
     response_format: { type: 'json_object' },
     temperature: 0.7,
-    max_tokens: 4000,
+        max_tokens: 8000,
   });
 
   const content = completion.choices[0]?.message?.content;
