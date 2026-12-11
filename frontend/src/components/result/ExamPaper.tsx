@@ -15,9 +15,7 @@ export default function ExamPaper({ result, showAnswers }: { result: AssessmentR
       className="exam-paper"
       style={{
         background: 'white',
-        border: '1px solid var(--border-color)',
-        borderRadius: 8,
-        boxShadow: '0 2px 16px rgba(0,0,0,0.08)',
+        borderRadius: 4,
         fontFamily: '"Times New Roman", Times, serif',
         color: '#1a1a1a',
         overflow: 'hidden',
@@ -86,7 +84,7 @@ export default function ExamPaper({ result, showAnswers }: { result: AssessmentR
                             background: DIFFICULTY_STYLE[q.difficulty].bg,
                             color: DIFFICULTY_STYLE[q.difficulty].color,
                             border: `1px solid ${DIFFICULTY_STYLE[q.difficulty].color}30`,
-                            fontFamily: 'Inter, sans-serif',
+                            fontFamily: 'var(--font-body)',
                           }}>
                             {DIFFICULTY_STYLE[q.difficulty].label}
                           </span>

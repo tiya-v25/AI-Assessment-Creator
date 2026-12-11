@@ -1,25 +1,26 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Unbounded, Manrope } from 'next/font/google';
 import './globals.css';
 import Sidebar from '@/components/Sidebar';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import { BRAND } from '@/lib/brand';
 
-const inter = Inter({ subsets: ['latin'] });
+const unbounded = Unbounded({ subsets: ['latin'], variable: '--font-unbounded', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'VedaAI – AI Assessment Creator',
-  description: 'Generate AI-powered question papers and answer keys for educators.',
+  title: `${BRAND.name} – AI question papers`,
+  description: BRAND.tagline,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={inter.className} style={{ background: 'var(--bg-page)', minHeight: '100vh' }}>
-        <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <html lang="en" className={`${unbounded.variable} ${manrope.variable}`}>
+      <body>
+        <div className="aurora no-print" aria-hidden="true" />
+        <div className="app-shell">
           <Sidebar />
-          <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            {children}
-          </main>
+          <main className="app-main">{children}</main>
         </div>
         <MobileBottomNav />
       </body>

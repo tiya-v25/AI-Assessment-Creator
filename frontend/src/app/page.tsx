@@ -2,132 +2,117 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { assessmentApi, Assessment } from '@/lib/api';
 import TopBar from '@/components/TopBar';
-import { MoreVertical, Search, Filter, Plus, Loader2 } from 'lucide-react';
-// import NoAssigment from "@/public/assets/no-assignments.png";
+import { MoreHorizontal, Search, Plus, Trash2, ExternalLink } from 'lucide-react';
 
-function AssignmentCard({ a, onDelete }: { a: Assessment; onDelete: (id: string) => void }) {
-  const [showMenu, setShowMenu] = useState(false);
-  const created = new Date(a.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-');
-  const due = a.dueDate ? new Date(a.dueDate).toLocaleDateString('en-GB').replace(/\//g, '-') : '—';
-  const title = a.result?.title || a.title || 'Untitled Assignment';
+const fmt = (d?: string) =>
+  d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+function StatusChip({ status }: { status: Assessment['status'] }) {
+  if (status === 'completed') return <span className="chip chip-ready">Ready</span>;
+  if (status === 'failed') return <span className="chip chip-failed">Failed</span>;
+  return <span className="chip chip-busy">Generating</span>;
+}
+
+function PaperCard({ a, onDelete }: { a: Assessment; onDelete: (id: string) => void }) {
+  const router = useRouter();
+  const [menu, setMenu] = useState(false);
+  const title = a.result?.title || a.title || 'Untitled paper';
+  const ready = a.status === 'completed';
+  const totalQ = a.blueprint?.reduce((s, b) => s + b.quantity, 0);
 
   return (
     <div
-      className="assignment-card"
-      style={{
-        background: '#FFFFFF',
-        padding: '24px 28px',
-        borderRadius: '24px',
-        border: '1px solid var(--border-color, #E4E4E7)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.02)',
-        cursor: 'pointer',
-        position: 'relative',
-        transition: 'all 0.2s ease',
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '160px'
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = 'translateY(-2px)';
-        e.currentTarget.style.boxShadow = '0 12px 32px rgba(0,0,0,0.08)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.02)';
-      }}
+      className="paper-card glass"
+      onClick={() => ready && router.push(`/result/${a._id}`)}
+      style={{ cursor: ready ? 'pointer' : 'default' }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'auto' }}>
-        {a.status === 'completed' ? (
-          <Link href={`/result/${a._id}`} style={{ textDecoration: 'none' }}>
-            <h3 style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary, #18181B)', lineHeight: 1.3, letterSpacing: '-0.02em' }}>
-              {title}
-            </h3>
-          </Link>
-        ) : (
-          <h3 style={{ fontWeight: 800, fontSize: 18, color: 'var(--text-primary, #18181B)', lineHeight: 1.3, letterSpacing: '-0.02em' }}>
-            {title}
-          </h3>
-        )}
-
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <StatusChip status={a.status} />
         <div style={{ position: 'relative' }}>
           <button
-            onClick={(e) => { e.stopPropagation(); setShowMenu(!showMenu); }}
-            style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 4, transition: 'opacity 0.2s' }}
-            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.6'}
-            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+            className="icon-btn"
+            style={{ width: 34, height: 34 }}
+            aria-label="Paper options"
+            onClick={(e) => { e.stopPropagation(); setMenu(!menu); }}
           >
-            <MoreVertical size={20} color="var(--text-muted, #A1A1AA)" />
+            <MoreHorizontal size={18} />
           </button>
-
-          {showMenu && (
-            <div style={{
-              position: 'absolute', right: 0, top: 32, zIndex: 50,
-              background: '#FFFFFF', border: '1px solid var(--border-color, #E4E4E7)',
-              borderRadius: '16px', boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-              minWidth: 'max-content',
-              overflow: 'hidden', padding: 8,
-            }}>
-              {a.status === 'completed' && (
-                <Link href={`/result/${a._id}`} style={{ display: 'block', padding: '10px 14px', borderRadius: '8px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #18181B)', textDecoration: 'none' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-page, #F4F4F5)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'white')}>
-                  View Assignment
+          {menu && (
+            <div className="card-menu glass" onClick={(e) => e.stopPropagation()}>
+              {ready && (
+                <Link href={`/result/${a._id}`} className="card-menu-item">
+                  <ExternalLink size={15} /> Open paper
                 </Link>
               )}
-              <button
-                onClick={(e) => { e.stopPropagation(); onDelete(a._id); }}
-                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 14px', borderRadius: '8px', fontSize: 13, fontWeight: 600, color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', marginTop: 4 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#FEF2F2')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}>
-                Delete
+              <button className="card-menu-item danger" onClick={() => { setMenu(false); onDelete(a._id); }}>
+                <Trash2 size={15} /> Delete
               </button>
             </div>
           )}
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 32 }}>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary, #71717A)', fontWeight: 500 }}>
-          <strong style={{ color: 'var(--text-primary, #18181B)', fontWeight: 700 }}>Assigned on</strong> : {created}
-        </span>
-        {a.dueDate && (
-          <span style={{ fontSize: 12, color: 'var(--text-secondary, #71717A)', fontWeight: 500 }}>
-            <strong style={{ color: 'var(--text-primary, #18181B)', fontWeight: 700 }}>Due</strong> : {due}
-          </span>
-        )}
-      </div>
+      <h3 className="paper-title">{title}</h3>
+      {a.result?.subject && <p style={{ color: 'var(--text-2)', fontSize: 14, marginTop: -6 }}>{a.result.subject}</p>}
 
-      {(a.status === 'processing' || a.status === 'pending') ? (
-        <div style={{ position: 'absolute', bottom: 20, left: 28, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Loader2 size={14} color="#A1A1AA" style={{ animation: 'spin 1s linear infinite' }} />
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#A1A1AA' }}>Generating...</span>
-        </div>
-      ) : null}
+      <div className="paper-meta">
+        <span>Created {fmt(a.createdAt)}</span>
+        {a.dueDate && <span>Due {fmt(a.dueDate)}</span>}
+        {!!totalQ && <span>{totalQ} questions</span>}
+      </div>
     </div>
   );
 }
 
+function EmptyState() {
+  return (
+    <div className="glass rise" style={{ borderRadius: 32, padding: '56px 32px', textAlign: 'center', marginTop: 8 }}>
+      <svg width="168" height="120" viewBox="0 0 168 120" aria-hidden="true" style={{ display: 'block', margin: '0 auto 24px' }}>
+        <defs>
+          <linearGradient id="es" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#A78BFA" /><stop offset="1" stopColor="#3B82F6" />
+          </linearGradient>
+        </defs>
+        <rect x="18" y="22" width="70" height="88" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" transform="rotate(-10 53 66)" />
+        <rect x="82" y="20" width="70" height="88" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" transform="rotate(9 117 64)" />
+        <rect x="48" y="8" width="72" height="96" rx="10" fill="url(#es)" />
+        <rect x="60" y="30" width="48" height="5" rx="2.5" fill="#fff" fillOpacity="0.9" />
+        <rect x="60" y="44" width="36" height="5" rx="2.5" fill="#fff" fillOpacity="0.6" />
+        <rect x="60" y="58" width="42" height="5" rx="2.5" fill="#fff" fillOpacity="0.6" />
+        <rect x="60" y="72" width="28" height="5" rx="2.5" fill="#fff" fillOpacity="0.6" />
+      </svg>
+      <h2 className="display" style={{ fontSize: 24, fontWeight: 600, marginBottom: 10 }}>No papers yet</h2>
+      <p style={{ color: 'var(--text-2)', lineHeight: 1.6, maxWidth: 420, margin: '0 auto 28px' }}>
+        Paste a chapter or upload your notes, pick the kind of questions you want, and get a ready-to-print paper with an answer key.
+      </p>
+      <Link href="/create" id="empty-create-btn" className="btn-primary" style={{ padding: '14px 26px' }}>
+        <Plus size={18} strokeWidth={2.6} /> Make your first paper
+      </Link>
+    </div>
+  );
+}
 
-export default function AssignmentsPage() {
+export default function HomePage() {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    assessmentApi.list().then(setAssessments).catch(console.error);
-    const interval = setInterval(() => {
-      assessmentApi.list().then(setAssessments).catch(() => { });
-    }, 5000);
+    const load = () => assessmentApi.list().then(setAssessments).catch(() => {}).finally(() => setLoaded(true));
+    load();
+    const interval = setInterval(load, 5000);
     return () => clearInterval(interval);
   }, []);
 
   const filtered = assessments.filter((a) =>
-    (a.result?.title || a.title || '').toLowerCase().includes(search.toLowerCase())
+    `${a.result?.title || ''} ${a.title || ''} ${a.result?.subject || ''}`.toLowerCase().includes(search.toLowerCase())
   );
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this paper? This can’t be undone.')) return;
     try {
       await assessmentApi.delete(id);
       setAssessments((prev) => prev.filter((a) => a._id !== id));
@@ -136,175 +121,70 @@ export default function AssignmentsPage() {
     }
   };
 
+  const count = assessments.length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg-page, #F4F4F5)' }}>
-      <TopBar title="Assignments" showBack={false} />
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .assignments-main { padding: 40px 48px; max-width: 1200px; width: 100%; margin: 0 auto; }
-        .filter-search-box { display: flex; justify-content: space-between; align-items: center; }
-        .search-input-wrapper { width: 320px; max-width: 50%; }
-        .cards-grid { grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); }
-
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 24px 0 32px; flex-wrap: wrap; }
+        .home-tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .home-search { display: flex; align-items: center; gap: 10px; width: 300px; max-width: 100%; padding: 0 16px; border-radius: 999px; }
+        .home-search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 15px; padding: 12px 0; }
+        .home-search input::placeholder { color: var(--text-3); }
+        .home-search:focus-within { border-color: rgba(167,139,250,0.6); }
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+        .paper-card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 22px; border-radius: 24px; min-height: 190px; transition: background 0.15s ease, border-color 0.15s ease; }
+        .paper-card:hover { background: var(--glass-strong); border-color: rgba(255,255,255,0.2); }
+        .paper-title { font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; margin-top: 6px; }
+        .paper-meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+        .paper-meta span { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.05); }
+        .card-menu { position: absolute; right: 0; top: 42px; z-index: 30; min-width: 170px; padding: 6px; border-radius: 16px; background: rgba(22,19,47,0.92); }
+        .card-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; text-align: left; }
+        .card-menu-item:hover { background: var(--glass-strong); }
+        .card-menu-item.danger { color: var(--rose); }
         @media (max-width: 768px) {
-          .assignments-main { padding: 90px 16px 120px !important; }
-          .filter-search-box { padding: 8px 12px !important; }
-          .filter-btn { font-size: 13px !important; padding-left: 4px !important; }
-          .search-input-wrapper { max-width: 60% !important; padding: 6px 12px !important; }
-          .cards-grid { grid-template-columns: repeat(auto-fit, minmax(100%, 1fr)) !important; gap: 16px !important; }
-          .assignment-card { padding: 20px !important; min-height: auto !important; }
-          .blur-backdrop { left: 0 !important; }
+          .home-head { margin-top: 8px; }
+          .home-tools { width: 100%; }
+          .home-search { width: 100%; }
+          .cards { grid-template-columns: 1fr; }
         }
-      `}} />
+      ` }} />
 
-      <main className="page-content assignments-main">
-        {assessments.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: '60vh' }}>
-            <Image
-              src="/assets/no-assignments.png"
-              alt="No Assignments"
-              width={250} // Adjust width as needed for your design
-              height={250} // Adjust height as needed for your design
-              style={{ marginBottom: 24 }}
-            />
-            <h2 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary, #18181B)', marginBottom: 12, letterSpacing: '-0.02em' }}>
-              No assignments yet
-            </h2>
-            <p style={{ color: 'var(--text-secondary, #71717A)', fontSize: 15, textAlign: 'center', maxWidth: 460, lineHeight: 1.6, marginBottom: 32 }}>
-              Create your first assignment to start collecting and grading student submissions. You can set up rubrics, define marking criteria, and let AI assist with grading.
+      <TopBar title="Home" />
+
+      <main className="page page-content">
+        <div className="home-head">
+          <div>
+            <h1 className="page-title">Your papers</h1>
+            <p className="page-sub">
+              {count > 0
+                ? `${count} ${count === 1 ? 'paper' : 'papers'}. Open one to print it or check the answer key.`
+                : 'Everything you generate shows up here.'}
             </p>
-            <Link href="/create" id="empty-create-btn" className="btn-primary" style={{ padding: '14px 24px', fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Plus size={18} /> Create Your First Assignment
-            </Link>
           </div>
+          {count > 0 && (
+            <div className="home-tools">
+              <label className="home-search glass">
+                <Search size={17} color="var(--text-3)" />
+                <input placeholder="Search papers" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search papers" />
+              </label>
+              <Link href="/create" className="btn-primary desktop-only">
+                <Plus size={18} strokeWidth={2.6} /> New paper
+              </Link>
+            </div>
+          )}
+        </div>
 
+        {!loaded ? null : count === 0 ? (
+          <EmptyState />
+        ) : filtered.length === 0 ? (
+          <p style={{ color: 'var(--text-2)', padding: '40px 0', textAlign: 'center' }}>No papers match “{search}”.</p>
         ) : (
-          <>
-            <div style={{ marginBottom: 32, paddingLeft: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-                <span style={{
-                  width: 12, height: 12, borderRadius: '50%',
-                  background: '#10B981',
-                  boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.15)'
-                }} />
-                <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary, #18181B)', letterSpacing: '-0.02em' }}>
-                  Assignments
-                </h1>
-              </div>
-              <p style={{ color: 'var(--text-secondary, #A1A1AA)', fontSize: 14, paddingLeft: 24 }}>
-                Manage and create assignments for your classes.
-              </p>
-            </div>
-
-            <div className="filter-search-box" style={{
-              background: '#FFFFFF',
-              border: '1px solid var(--border-color, #E4E4E7)',
-              borderRadius: '15px',
-              padding: '8px 16px',
-              marginBottom: 32,
-              boxShadow: '0 4px 16px rgba(0,0,0,0.02)'
-            }}>
-              <button className="filter-btn" style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                background: 'none',
-                border: 'none',
-                color: '#71717A',
-                fontWeight: 600,
-                fontSize: 14,
-                cursor: 'pointer',
-                paddingLeft: 8
-              }}>
-                <Filter size={18} color="#71717A" /> Filter By
-              </button>
-
-              <div className="search-input-wrapper" style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'var(--bg-page, #F4F4F5)',
-                borderRadius: '50px',
-                padding: '8px 16px',
-              }}>
-                <Search size={18} color="#A1A1AA" style={{ flexShrink: 0 }} />
-                <input
-                  placeholder="Search Assignment"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{
-                    border: 'none',
-                    outline: 'none',
-                    width: '100%',
-                    paddingLeft: 10,
-                    fontSize: 14,
-                    color: '',
-                    background: 'transparent',
-                    fontFamily: 'inherit'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="cards-grid" style={{
-              display: 'grid',
-              gap: 24,
-              marginBottom: 120,
-            }}>
-              {filtered.map((a) => <AssignmentCard key={a._id} a={a} onDelete={handleDelete} />)}
-            </div>
-          </>
+          <div className="cards">
+            {filtered.map((a) => <PaperCard key={a._id} a={a} onDelete={handleDelete} />)}
+          </div>
         )}
       </main>
-
-      {assessments.length > 0 && (
-        <>
-          <div
-            className="no-print blur-backdrop"
-            style={{
-              position: 'fixed',
-              bottom: 0,
-              left: 'var(--sidebar-width, 240px)',
-              right: 0,
-              height: '100px',
-              background: 'linear-gradient(180deg, rgba(244, 244, 245, 0) 0%, #F4F4F5 60%)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              pointerEvents: 'none',
-              zIndex: 10,
-            }}
-          />
-
-          <div
-            className="no-print desktop-only"
-            style={{
-              position: 'fixed',
-              bottom: '32px',
-              left: '50%',
-              transform: 'translateX(calc(-50% + (var(--sidebar-width, 240px) / 2)))',
-              zIndex: 11,
-              display: 'flex',
-              justifyContent: 'center',
-            }}
-          >
-            <Link
-              href="/create"
-              className="btn-primary"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '16px 28px',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
-                fontSize: 16,
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-                borderRadius: '50px',
-              }}
-            >
-              <Plus size={22} strokeWidth={2.5} /> Create Assignment
-            </Link>
-          </div>
-        </>
-      )}
     </div>
   );
 }

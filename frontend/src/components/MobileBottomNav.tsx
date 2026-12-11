@@ -2,103 +2,53 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutGrid, Inbox, FilePlus, Sparkles, Plus } from 'lucide-react';
+import { Home, FileText, Library, Wand2, Plus } from 'lucide-react';
 
 const tabs = [
-  { href: '/', icon: LayoutGrid, label: 'Home' },
-  { href: '/assignments', icon: Inbox, label: 'Assignments' },
-  { href: '/library', icon: FilePlus, label: 'Library' },
-  { href: '/toolkit', icon: Sparkles, label: 'AI Toolkit' },
+  { href: '/', icon: Home, label: 'Home' },
+  { href: '/assignments', icon: FileText, label: 'Papers' },
+  { href: '/library', icon: Library, label: 'Library' },
+  { href: '/toolkit', icon: Wand2, label: 'Toolkit' },
 ];
 
 export default function MobileBottomNav() {
-  const pathname = usePathname();
-  const isActive = (href:string) => href === '/' ? pathname === '/' : pathname.startsWith(href);
+  const pathname = usePathname() || '/';
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const showFab = pathname === '/' || pathname.startsWith('/assignments');
 
   return (
-    <div className="mobile-bottom-nav-wrapper md:hidden no-print">
-      <div
-        className="no-print"
-        style={{
-          position: 'fixed',
-          bottom: '130px',
-          right: '24px',
-          zIndex: 51,
-        }}
-      >
-        <Link
-          href="/create"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '60px',
-            height: '60px',
-            borderRadius: '50%',
-            background: '#FFFFFF',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
-            color: '#D9502A',
-            textDecoration: 'none',
-            transition: 'transform 0.2s ease',
-          }}
-          onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'}
-          onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
-        >
-          <Plus size={32} strokeWidth={2.5} />
-        </Link>
-      </div>
+    <div className="mobile-bottom-nav-wrapper no-print">
+      <style dangerouslySetInnerHTML={{ __html: `
+        .mb-fab {
+          position: fixed; right: 20px; bottom: 104px; z-index: 51;
+          width: 58px; height: 58px; border-radius: 20px; padding: 0;
+        }
+        .mb-nav {
+          position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+          display: flex; justify-content: space-around; padding: 8px; border-radius: 26px;
+          background: rgba(22, 19, 47, 0.86);
+        }
+        .mb-tab {
+          flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+          padding: 8px 4px; border-radius: 18px; text-decoration: none;
+          color: var(--text-3); font-size: 11px; font-weight: 700;
+        }
+        .mb-tab.active { color: var(--text); background: var(--glass-strong); }
+      ` }} />
 
-      <nav
-        style={{
-          position: 'fixed',
-          bottom: '24px',
-          left: '16px',
-          right: '16px',
-          background: '#1A1A1A',
-          padding: '12px 8px',
-          borderRadius: '24px',
-          display: 'flex',
-          justifyContent: 'space-around',
-          alignItems: 'center',
-          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.3)',
-          zIndex: 50,
-        }}
-      >
-        {tabs.map(({ href, icon: Icon, label }) => {
-          const active = isActive(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                padding: '8px',
-                textDecoration: 'none',
-                color: active ? '#FFFFFF' : '#8B8B8B',
-                flex: 1,
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              <Icon
-                size={24}
-                fill={active ? "currentColor" : "none"}
-                strokeWidth={active ? 2 : 1.5}
-                style={{ color: active ? '#FFFFFF' : '#8B8B8B' }}
-              />
-              <span style={{
-                fontSize: '11px',
-                fontWeight: active ? 600 : 500,
-                letterSpacing: '0.2px'
-              }}>
-                {label}
-              </span>
-            </Link>
-          );
-        })}
+      {showFab && (
+        <Link href="/create" className="btn-primary mb-fab" aria-label="New paper">
+          <Plus size={28} strokeWidth={2.6} />
+        </Link>
+      )}
+
+      <nav className="mb-nav glass">
+        {tabs.map(({ href, icon: Icon, label }) => (
+          <Link key={href} href={href} className={`mb-tab${isActive(href) ? ' active' : ''}`}>
+            <Icon size={22} strokeWidth={isActive(href) ? 2.4 : 2} />
+            <span>{label}</span>
+          </Link>
+        ))}
       </nav>
     </div>
   );
